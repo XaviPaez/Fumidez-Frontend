@@ -237,17 +237,28 @@ doc.autoTable({
     ['DESCRIPCIÓN DEL TRABAJO REALIZADO']
   ],
 
-  body: [
-    [ordenTrabajo.descripcion || 'Sin descripción']
-  ],
+  body: String(ordenTrabajo.descripcion || 'Sin descripción')
+    .split(/\n\s*\n/)
+    .filter(texto => texto.trim())
+    .flatMap((texto, index) => {
+      const separador = texto.indexOf(':');
+      const espacio = index > 0 ? 8 : 4;
+      if (separador <= 0) {
+        return [[{ content: texto, styles: { cellPadding: { top: espacio, bottom: 5, left: 5, right: 5 } } }]];
+      }
+      return [
+        [{ content: texto.slice(0, separador + 1), styles: { fontStyle: 'bold', textColor: [32, 76, 130], cellPadding: { top: espacio, bottom: 2, left: 5, right: 5 } } }],
+        [{ content: texto.slice(separador + 1).trim(), styles: { cellPadding: { top: 0, bottom: 5, left: 5, right: 5 } } }]
+      ];
+    }),
 
   theme: 'grid',
 
   styles: {
     font: SECONDARY_FONT,
     fontStyle: 'normal',
-    fontSize: 10,
-    cellPadding: 5,
+    fontSize: 8,
+    cellPadding: 4,
     textColor: [0, 0, 0],
     overflow: 'linebreak'
   },
@@ -259,16 +270,20 @@ doc.autoTable({
     fillColor: [32, 76, 130],
     textColor: [255, 255, 255],
     halign: 'center',
-    valign: 'middle'
+    valign: 'middle',
+    lineWidth: 0
   },
 
   bodyStyles: {
     font: SECONDARY_FONT,
     fontStyle: 'normal',
-    fontSize: 10,
+    fontSize: 8,
     textColor: [0, 0, 0],
-    valign: 'middle'
+    valign: 'middle',
+    lineWidth: 0
   },
+
+  tableLineWidth: 0,
 
   columnStyles: {
     0: {
@@ -589,13 +604,6 @@ doc.text(
 
 const nombreLineY =
   firmaLineY + 50;
-
-doc.line(
-  reciboX,
-  nombreLineY,
-  reciboX + 150,
-  nombreLineY
-);
 
 doc.setFontSize(9);
 

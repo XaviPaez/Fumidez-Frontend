@@ -1413,9 +1413,7 @@ export default {
         const orden = informe.ordenDto;
         if (!orden?.cliente?.id) throw new Error("No se pudo identificar el local de la orden.");
         this.ordenPlantilla = orden;
-        const { data } = await api.get(`/puntos-control/cliente/${orden.cliente.id}`, {
-          params: orden.idSucursal != null ? { sucursalId: orden.idSucursal } : {}
-        });
+        const { data } = await api.get(`/puntos-control/orden/${orden.id}`);
         this.puntosPlantilla = data;
         if (!this.registros.length && !this.mensajeError) {
           this.visitaPlantilla = data.map(punto => ({
@@ -1440,9 +1438,7 @@ export default {
       this.errorPlantilla = "";
       try {
         const orden = this.ordenPlantilla;
-        const { data: existentes } = await api.get(`/puntos-control/cliente/${orden.cliente.id}`, {
-          params: orden.idSucursal != null ? { sucursalId: orden.idSucursal } : {}
-        });
+        const { data: existentes } = await api.get(`/puntos-control/orden/${orden.id}`);
         for (const [index, registro] of this.registros.entries()) {
           if (existentes.some(punto => punto.numeroPunto === index + 1)) continue;
           await api.post("/puntos-control", {

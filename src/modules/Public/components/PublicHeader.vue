@@ -141,6 +141,7 @@ export default {
         { id: "inicio", nombre: "Inicio" },
         { id: "nosotros", nombre: "Empresa" },
         { id: "servicios", nombre: "Servicios" },
+        { id: "programa", nombre: "Programa" },
         { id: "casos", nombre: "Clientes" },
         { id: "sectores", nombre: "Sectores" },
         { id: "contacto", nombre: "Contacto" }

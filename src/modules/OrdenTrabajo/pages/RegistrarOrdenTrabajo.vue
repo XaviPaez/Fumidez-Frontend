@@ -152,21 +152,13 @@
               Descripción del trabajo
               <span class="required">*</span>
             </label>
-            <textarea
-              id="descripcion"
-              v-model.trim="ordenTrabajo.descripcion"
-              minlength="10"
-              maxlength="500"
-              required
-              rows="4"
-              placeholder="Describe el trabajo que debe realizarse..."
-            ></textarea>
+            <TrabajosOrden v-model="ordenTrabajo.descripcion" />
             <div class="field-footer">
               <span>
                 Incluye información útil para el técnico asignado.
               </span>
               <span>
-                {{ ordenTrabajo.descripcion.length }}/500
+                {{ ordenTrabajo.descripcion.length }} caracteres
               </span>
             </div>
           </div>
@@ -500,8 +492,8 @@
             </div>
             <div>
               <span class="section-number">05</span>
-              <h2>Firma del responsable</h2>
-              <p>Firma del administrador. La orden también debe ser firmada por el cliente desde su portal.</p>
+              <h2>Firmas</h2>
+              <p>El responsable y el cliente firman aquí mismo, en este dispositivo, al finalizar el trabajo.</p>
             </div>
           </div>
           <div v-if="firmaExistente" class="signature-status">
@@ -525,8 +517,13 @@
             titulo="Firma del responsable"
             @firma-guardada="recibirFirmaAdmin"
           />
+          <FirmaOrden
+            ref="firmaOrdenCliente"
+            titulo="Firma del cliente (quien recibe el trabajo)"
+            @firma-guardada="recibirFirmaCliente"
+          />
           <p class="signature-note">
-            Para firmar, dibuja y pulsa «Guardar firma» en el recuadro. La firma se guardará al guardar la orden.
+            Muestra el dispositivo a la persona que recibe el trabajo: cada quien dibuja su firma y pulsa «Guardar firma» en su recuadro. Las firmas se guardan al guardar la orden.
           </p>
         </section>
         <section v-else class="form-card">
@@ -650,10 +647,12 @@ import {
   actualizarOrdenFachada,
   buscarOrdenPorId,
   crearOrdenFachada,
-  guardarFirmaAdminOrdenFachada
+  guardarFirmaAdminOrdenFachada,
+  guardarFirmaOrdenFachada
 } from "../helpers/OrdenTrabajoHelper";
 import FirmaOrden from "../pages/FirmaOrden.vue";
-import { generatePDFOrdenFachada } from "../helpers/generarOrdenPDF";
+import TrabajosOrden from "./TrabajosOrden.vue";
+import { generatePDFOrdenFachada } from "../helpers/generarOrdenPdf";
 import {
   consultarUsuarioFachada
 } from "../../Usuario/helpers/UsuarioHelper";
@@ -665,10 +664,10 @@ import {
 } from "../../Cliente/helpers/SucursalHelper";
 import {
   vincularOrdenAgendaFachada
-} from "@/modules/Calendario/helper/AgendaHelper";
+} from "@/modules/Calendario/Helper/AgendaHelper";
 export default {
   name: "RegistrarOrdenTrabajo",
-  components: { FirmaOrden },
+  components: { FirmaOrden, TrabajosOrden },
   data() {
     return {
       ordenTrabajo: {
@@ -701,6 +700,7 @@ export default {
       firmaAdmin: null,
       firmaAdminExistente: false,
       firmaAdminNueva: null,
+      firmaClienteNueva: null,
       estadoOrden: null,
       ordenPersistidaId: null,
       agendaId: null,
@@ -1198,6 +1198,12 @@ recibirFirmaAdmin(firmaBase64) {
     firmaBase64;
 },
 
+recibirFirmaCliente(firmaBase64) {
+
+  this.firmaClienteNueva =
+    firmaBase64;
+},
+
 async generarPDFConFirma(idGuardado, payload = {}) {
   try {
     console.log("====================================");
@@ -1234,6 +1240,7 @@ async generarPDFConFirma(idGuardado, payload = {}) {
     // Esto evita depender de que GET /orden/{id}
     // devuelva inmediatamente firmaCliente.
     const firmaParaPDF =
+      this.firmaClienteNueva ||
       this.firmaCliente ||
       ordenGuardada?.firmaCliente ||
       null;
@@ -1304,6 +1311,10 @@ async generarPDFConFirma(idGuardado, payload = {}) {
         this.mensajeError = "La firma debe estar guardada en formato PNG.";
         return;
       }
+      if (this.firmaClienteNueva && !this.firmaClienteNueva.startsWith("data:image/png;base64,")) {
+        this.mensajeError = "La firma del cliente debe estar guardada en formato PNG.";
+        return;
+      }
 
       this.guardando = true;
       this.mensajeConfirmacion = "";
@@ -1349,6 +1360,16 @@ async generarPDFConFirma(idGuardado, payload = {}) {
           this.firmaAdminExistente = true;
           this.firmaAdmin = this.firmaAdminNueva;
           this.firmaAdminNueva = null;
+        }
+
+        // Guardar la firma del cliente capturada in situ
+        // en el dispositivo del técnico.
+        if (this.firmaClienteNueva) {
+          await guardarFirmaOrdenFachada(idGuardado, this.firmaClienteNueva);
+          firmaGuardada = true;
+          this.firmaExistente = true;
+          this.firmaCliente = this.firmaClienteNueva;
+          this.firmaClienteNueva = null;
         }
 
         // Generar PDF solo cuando hay alguna firma. Las órdenes sin firmar
@@ -1409,9 +1430,13 @@ async generarPDFConFirma(idGuardado, payload = {}) {
       this.firmaAdmin = null;
       this.firmaAdminExistente = false;
       this.firmaAdminNueva = null;
+      this.firmaClienteNueva = null;
       this.estadoOrden = null;
       this.ordenPersistidaId = null;
-      this.$nextTick(() => this.$refs.firmaOrden?.limpiar?.());
+      this.$nextTick(() => {
+        this.$refs.firmaOrden?.limpiar?.();
+        this.$refs.firmaOrdenCliente?.limpiar?.();
+      });
     },
     // =====================================================
     // NAVEGACIÓN

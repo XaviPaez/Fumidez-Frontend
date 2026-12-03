@@ -622,6 +622,105 @@
 
 
     <!-- ===================================================== -->
+    <!-- BENEFICIOS DEL PROGRAMA -->
+    <!-- ===================================================== -->
+
+    <section id="programa" class="section program-section">
+      <div class="content-container">
+
+        <div class="section-heading reveal">
+          <span class="eyebrow">
+            PROGRAMA DE CONTROL CONTINUO
+          </span>
+
+          <h2>
+            Beneficios del programa
+            <span>para tu empresa.</span>
+          </h2>
+
+          <p>
+            Más que fumigaciones aisladas: un programa de
+            manejo integral de plagas con seguimiento
+            permanente y respaldo documental.
+          </p>
+        </div>
+
+        <div class="program-grid">
+
+          <article class="program-card reveal">
+            <i class="bi bi-shield-check"></i>
+            <h3>Prevención continua</h3>
+            <p>
+              Visitas programadas que detectan y controlan
+              plagas antes de que se conviertan en un problema
+              para tu operación.
+            </p>
+          </article>
+
+          <article class="program-card reveal">
+            <i class="bi bi-file-earmark-check"></i>
+            <h3>Documentación para auditorías</h3>
+            <p>
+              Informes IPM, certificados y registros de cada
+              servicio, listos para inspecciones sanitarias
+              y auditorías de calidad.
+            </p>
+          </article>
+
+          <article class="program-card reveal">
+            <i class="bi bi-laptop"></i>
+            <h3>Portal del cliente 24/7</h3>
+            <p>
+              Accede en línea a tus órdenes de trabajo,
+              informes, certificados y facturas cuando
+              los necesites.
+            </p>
+          </article>
+
+          <article class="program-card reveal">
+            <i class="bi bi-calendar-check"></i>
+            <h3>Cronograma a la medida</h3>
+            <p>
+              Frecuencia de visitas según la actividad y
+              el nivel de riesgo de tu establecimiento,
+              sin interrumpir tu operación.
+            </p>
+          </article>
+
+          <article class="program-card reveal">
+            <i class="bi bi-lightning-charge"></i>
+            <h3>Respuesta rápida</h3>
+            <p>
+              Atención prioritaria ante emergencias o
+              avistamientos entre visitas programadas,
+              sin costos sorpresa.
+            </p>
+          </article>
+
+          <article class="program-card reveal">
+            <i class="bi bi-award"></i>
+            <h3>Cumplimiento normativo</h3>
+            <p>
+              Estándares de saneamiento ambiental alineados
+              a la normativa vigente, con técnicos
+              certificados.
+            </p>
+          </article>
+
+        </div>
+
+        <div class="program-cta reveal">
+          <button type="button" class="editorial-link" @click="irContacto">
+            Solicita una evaluación de tu establecimiento
+            <i class="bi bi-arrow-up-right"></i>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ===================================================== -->
     <!-- METODOLOGÍA -->
     <!-- ===================================================== -->
 
@@ -1185,6 +1284,38 @@
           <span>
             Ecuador · Desde 1989
           </span>
+
+          <div class="footer-social">
+            <a
+              href="https://www.facebook.com/share/1D2orBBJWf/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Facebook"
+              title="Facebook"
+            >
+              <i class="bi bi-facebook"></i>
+            </a>
+
+            <a
+              href="https://www.instagram.com/fumidezplagas"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram"
+              title="Instagram"
+            >
+              <i class="bi bi-instagram"></i>
+            </a>
+
+            <a
+              href="https://www.tiktok.com/@fumidez"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="TikTok"
+              title="TikTok"
+            >
+              <i class="bi bi-tiktok"></i>
+            </a>
+          </div>
         </div>
 
         <div class="footer-column">
@@ -5929,6 +6060,212 @@ a {
 
   line-height:
     1.6;
+}
+
+
+/* ========================================================= */
+/* PROGRAMA - BENEFICIOS */
+/* ========================================================= */
+
+.program-section {
+  background:
+    linear-gradient(
+      180deg,
+      #ffffff 0%,
+      #f2f7fc 100%
+    );
+}
+
+.program-grid {
+  display:
+    grid;
+
+  grid-template-columns:
+    repeat(3, 1fr);
+
+  gap:
+    26px;
+
+  margin-top:
+    44px;
+}
+
+.program-card {
+  background:
+    #ffffff;
+
+  border:
+    1px solid
+    rgba(2, 32, 99, 0.08);
+
+  border-radius:
+    18px;
+
+  padding:
+    30px 26px;
+
+  box-shadow:
+    0 12px 32px
+    rgba(2, 32, 99, 0.06);
+
+  transition:
+    transform 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+.program-card:hover {
+  transform:
+    translateY(-5px);
+
+  box-shadow:
+    0 20px 42px
+    rgba(2, 32, 99, 0.12);
+}
+
+.program-card > i {
+  display:
+    inline-flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    center;
+
+  width:
+    52px;
+
+  height:
+    52px;
+
+  border-radius:
+    14px;
+
+  font-size:
+    1.45rem;
+
+  color:
+    #ffffff;
+
+  background:
+    linear-gradient(
+      135deg,
+      #003399 0%,
+      #0056d6 100%
+    );
+
+  margin-bottom:
+    18px;
+}
+
+.program-card h3 {
+  margin:
+    0 0 10px;
+
+  font-size:
+    1.08rem;
+
+  font-weight:
+    700;
+
+  color:
+    var(--blue-950, #0a1f4d);
+}
+
+.program-card p {
+  margin:
+    0;
+
+  font-size:
+    0.9rem;
+
+  line-height:
+    1.65;
+
+  color:
+    #475569;
+}
+
+.program-cta {
+  display:
+    flex;
+
+  justify-content:
+    center;
+
+  margin-top:
+    42px;
+}
+
+@media (max-width: 1024px) {
+  .program-grid {
+    grid-template-columns:
+      repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .program-grid {
+    grid-template-columns:
+      1fr;
+  }
+}
+
+
+/* ========================================================= */
+/* REDES SOCIALES (footer) */
+/* ========================================================= */
+
+.footer-social {
+  display:
+    flex;
+
+  gap:
+    12px;
+
+  margin-top:
+    18px;
+}
+
+.footer-social a {
+  display:
+    inline-flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    center;
+
+  width:
+    40px;
+
+  height:
+    40px;
+
+  border-radius:
+    50%;
+
+  font-size:
+    1.1rem;
+
+  color:
+    #ffffff;
+
+  background:
+    rgba(255, 255, 255, 0.12);
+
+  transition:
+    background-color 0.25s ease,
+    transform 0.25s ease;
+}
+
+.footer-social a:hover {
+  background:
+    #0056d6;
+
+  transform:
+    translateY(-3px);
 }
 
 

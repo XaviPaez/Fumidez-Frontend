@@ -680,7 +680,7 @@ import {
 } from "../helpers/gastosHelper";
 import {
   consultarOrdenFachada
-} from "../../OrdenTrabajo/Helpers/OrdenTrabajoHelper";
+} from "../../OrdenTrabajo/helpers/OrdenTrabajoHelper";
 
 // =========================================================
 // IMPORTANTE

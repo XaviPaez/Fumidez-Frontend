@@ -1476,7 +1476,7 @@ import {
 
 import {
   consultarOrdenFachada
-} from "../../OrdenTrabajo/Helpers/OrdenTrabajoHelper";
+} from "../../OrdenTrabajo/helpers/OrdenTrabajoHelper";
 
 import {
   obtenerResumenFinancieroFachada

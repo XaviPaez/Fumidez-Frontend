@@ -462,7 +462,12 @@ doc.text(
         },
     });
 
-let formularioY = cuadroY + 90 + 112 + 15;    let cabeceraFormulario = [
+// Punto donde termina la tabla de plagas (columna derecha),
+// para que el cuadro de observaciones quede debajo de la
+// columna más alta y no se superponga.
+const plagasFinalY = doc.lastAutoTable.finalY;
+
+let formularioY = cuadroY + 90 + 100 + 12;    let cabeceraFormulario = [
         {
             title: "IDENTIFICACIÓN Y RELACIÓN DEL CONTROL DE ROEDORES",
             dataKey: "servicio",
@@ -544,36 +549,59 @@ let formularioY = cuadroY + 90 + 112 + 15;    let cabeceraFormulario = [
         });
     }
 // Construir la tabla DESPUÉS de calcular los datos.
+// Se lista cada punto de control individualmente; si hay menos
+// de 8, se rellena con filas vacías. Al final se agregan las
+// filas TOTAL y GRAN TOTAL.
 const puntosFormulario = Array.isArray(formulariosIPM) ? formulariosIPM : [];
-const filasFormulario = puntosFormulario.length <= 8
-    ? puntosFormulario.map((formulario) => {
-        const consumo = String(formulario.consumo || "").trim().toUpperCase();
-        return [
-            formulario.ubicacion || "",
-            consumo === "SI" ? "X" : "",
-            consumo === "NO" ? "X" : "",
-            1,
-            formulario.reemplazoPegaCebo === true ? "X" : "",
-            formulario.reemplazoPegaCebo === false ? "X" : ""
-        ];
-    })
-    : [
-        [
-            datosFormulario.ubicacion,
-            datosFormulario.conSi,
-            datosFormulario.conNo,
-            datosFormulario.totalCeb,
-            datosFormulario.rodentP,
-            datosFormulario.rodentC
-        ]
+const filasFormulario = puntosFormulario.map((formulario) => {
+    const consumo = String(formulario.consumo || "").trim().toUpperCase();
+    return [
+        formulario.ubicacion || "",
+        consumo === "SI" ? "X" : "",
+        consumo === "NO" ? "X" : "",
+        1,
+        formulario.reemplazoPegaCebo === true ? "X" : "",
+        formulario.reemplazoPegaCebo === false ? "X" : ""
     ];
+});
 
-// Mantener las 8 filas actuales.
-const MAX_FILAS_FORMULARIO = 8;
+if (!puntosFormulario.length) {
+    filasFormulario.push([
+        datosFormulario.ubicacion,
+        datosFormulario.conSi || "",
+        datosFormulario.conNo || "",
+        datosFormulario.totalCeb || "",
+        datosFormulario.rodentP,
+        datosFormulario.rodentC
+    ]);
+}
+
+// Mantener mínimo 7 filas de puntos.
+const MAX_FILAS_FORMULARIO = 7;
 
 while (filasFormulario.length < MAX_FILAS_FORMULARIO) {
     filasFormulario.push(["", "", "", "", "", ""]);
 }
+
+// Filas de totales: TOTAL por cordón y GRAN TOTAL general.
+filasFormulario.push([
+    "TOTAL",
+    datosFormularioCordon.conSi,
+    datosFormularioCordon.conNo,
+    datosFormularioCordon.totalCeb,
+    datosFormularioCordon.rodentP,
+    datosFormularioCordon.rodentC,
+]);
+
+filasFormulario.push([
+    "GRAN TOTAL:",
+    datosFormularioCordon.conSi + datosFormulario.conSi,
+    datosFormularioCordon.conNo + datosFormulario.conNo,
+    datosFormularioCordon.totalCeb + datosFormulario.totalCeb,
+    "",
+    "",
+]);
+
     formularioY = formularioY + 25;
 
     doc.autoTable({
@@ -668,25 +696,6 @@ while (filasFormulario.length < MAX_FILAS_FORMULARIO) {
     });
 
 
-    // Fila 5
-    filasFormulario.push([
-        "TOTAL",
-        datosFormularioCordon.conSi,
-        datosFormularioCordon.conNo,
-        datosFormularioCordon.totalCeb,
-        datosFormularioCordon.rodentP,
-        datosFormularioCordon.rodentC,
-    ]);
-
-    // Fila 6
-    filasFormulario.push([
-        "GRAN TOTAL:",
-        datosFormularioCordon.conSi + datosFormulario.conSi,
-        datosFormularioCordon.conNo + datosFormulario.conNo,
-        datosFormularioCordon.totalCeb + datosFormulario.totalCeb,
-        "",
-        "",
-    ]);
     formularioY = doc.lastAutoTable.finalY;
 const cant_si =
     datosFormularioCordon.conSi + datosFormulario.conSi;
@@ -803,6 +812,11 @@ const porcentajeTexto =
         tableWidth: "wrap",
     });
 
+    // Punto donde termina la columna derecha (roedores +
+    // indicador + nomenclatura). Se usa para colocar el cuadro
+    // de recomendaciones debajo de la columna más larga.
+    const columnaDerechaFinalY = doc.lastAutoTable.finalY;
+
 
     // --- Agregar Cuadro "SANITIZACION CONFIDENCIAL" ---
 
@@ -910,9 +924,16 @@ const porcentajeTexto =
     });
     // --- Agregar Cuadro "Observaciones" ---
 
-    // Definir posiciones y dimensiones para el nuevo cuadro
-    const observacionesY = cuadroY + 90; // Posición Y donde empieza el cuadro
-    const observacionesHeight = 112; // Altura fija para el cuadro de observaciones
+    // Definir posiciones y dimensiones para el nuevo cuadro.
+    // Se coloca debajo de la tabla de áreas (sanitización), que
+    // es la última dibujada en la columna izquierda; así no se
+    // superpone cuando esa tabla crece.
+    const observacionesY = Math.max(
+        cuadroY + 90,
+        doc.lastAutoTable.finalY + 8,
+        plagasFinalY + 8
+    );
+    const observacionesHeight = 100; // Altura del cuadro (una línea menos)
     const observacionesWidth = pageWidth - cuadroX - 20;
     doc.setDrawColor(0, 38, 140); // Color de la línea (RGB)
     doc.setLineWidth(0.5);
@@ -1213,8 +1234,27 @@ const textoDividido = doc.splitTextToSize(textoObservacion, observacionesWidth -
     // --- Agregar Cuadro "Recomendaciones" ---
 
     // Definir posiciones y dimensiones para el nuevo cuadro "Recomendaciones"
-    const recomendacionesY = procedimientosY + 50; // 10 puntos de margen debajo del cuadro de procedimientos
-    const recomendacionesHeight = 80; // Altura del nuevo cuadro
+    // Se coloca debajo de la columna más larga: la izquierda
+    // (procedimientos) o la derecha (roedores + nomenclatura).
+    const recomendacionesY = Math.max(
+        doc.lastAutoTable.finalY,
+        columnaDerechaFinalY
+    ) + 12;
+
+    // La firma debe quedar en la misma página, encima del pie:
+    // se reserva su espacio y el cuadro de recomendaciones se
+    // achica si es necesario para que nada salga de la página.
+    const espacioDisponible =
+        doc.internal.pageSize.height - footerHeight;
+    const firmaImgAlto = 60; // Alto del área reservada para la firma
+    const firmaBloqueAlto = firmaImgAlto + 30; // Línea + texto
+    const recomendacionesHeight = Math.max(
+        40,
+        Math.min(
+            160,
+            espacioDisponible - firmaBloqueAlto - recomendacionesY
+        )
+    );
     const recomendacionesWidth = pageWidth - cuadroX - 20; // Extiende el cuadro hacia el borde derecho
 
     // Dibujar el cuadro principal
@@ -1222,11 +1262,15 @@ const textoDividido = doc.splitTextToSize(textoObservacion, observacionesWidth -
     doc.setLineWidth(0.5);
     doc.rect(cuadroX, recomendacionesY, recomendacionesWidth, recomendacionesHeight);
 
-    // Título del cuadro
+    // Título "RECOMENDACIONES:" en línea con el texto, como
+    // en el formato físico: la primera línea del contenido
+    // continúa a la derecha del título.
+    const tituloRecomendaciones = "RECOMENDACIONES:";
     doc.setFont(SECONDARY_FONT, "bold");
     doc.setFontSize(10);
     doc.setTextColor(0, 38, 140);
-    doc.text("RECOMENDACIONES", cuadroX + 5, recomendacionesY + 14);
+    doc.text(tituloRecomendaciones, cuadroX + 5, recomendacionesY + 14);
+    const tituloAncho = doc.getTextWidth(tituloRecomendaciones);
 
     // Dibujar líneas tipo cuaderno dentro del cuadro
     const recomendacionesTopOffset = 20;
@@ -1240,26 +1284,62 @@ const textoDividido = doc.splitTextToSize(textoObservacion, observacionesWidth -
         doc.line(cuadroX + 5, y, cuadroX + recomendacionesWidth - 5, y);
     }
 
-    // Escribir el contenido sobre las líneas
-    const textoRecomendaciones = informe.recomendaciones || "";
+    // Escribir el contenido sobre las líneas; la primera va
+    // junto al título en la misma fila.
+    const textoRecomendaciones = (informe.recomendaciones || "").trim();
     doc.setFont(SECONDARY_FONT, "normal");
     doc.setFontSize(8);
     doc.setTextColor(0, 0, 0);
-    const textoRecomendacionesDividido = doc.splitTextToSize(textoRecomendaciones, recomendacionesWidth - 10);
-    textoRecomendacionesDividido.forEach((linea, index) => {
-        const y = recomendacionesTextTop + index * recomendacionLineHeight;
-        if (y <= recomendacionesY + recomendacionesHeight - 8) {
-            doc.text(linea, recomendacionesTextLeft, y + 8);
-        }
-    });
+
+    if (textoRecomendaciones) {
+        const primeraLineaX = cuadroX + 5 + tituloAncho + 8;
+        const primeraLineaAncho =
+            cuadroX + recomendacionesWidth - 8 - primeraLineaX;
+        const primeraLinea =
+            doc.splitTextToSize(textoRecomendaciones, primeraLineaAncho)[0] || "";
+        doc.text(primeraLinea, primeraLineaX, recomendacionesY + 14);
+
+        const resto = textoRecomendaciones
+            .substring(primeraLinea.length)
+            .trim();
+        doc.splitTextToSize(resto, recomendacionesWidth - 10)
+            .forEach((linea, index) => {
+                const y = recomendacionesTextTop + index * recomendacionLineHeight;
+                if (y <= recomendacionesY + recomendacionesHeight - 8) {
+                    doc.text(linea, recomendacionesTextLeft, y + 8);
+                }
+            });
+    }
 
     // --- Agregar Sección "Firma Supervisor" ---
 
-    // Definir posiciones y dimensiones para la firma
-    const firmaY = recomendacionesY + recomendacionesHeight + 60; // 20 puntos de margen debajo del cuadro de recomendaciones
+    // La firma se dibuja justo debajo del cuadro de
+    // recomendaciones y siempre dentro de la página.
     const firmaLineWidth = 170; // Ancho de la línea de firma
-    const firmaLineX = ((pageWidth - firmaLineWidth) / 2) + 50; // Centrar la línea horizontalmente
-    const firmaLineY = firmaY; // Posición Y de la línea
+    const firmaLineX = ((pageWidth - firmaLineWidth) / 2) + 50;
+
+    const firmaLineY =
+        recomendacionesY + recomendacionesHeight + firmaImgAlto;
+
+    // Imagen de la firma del supervisor/administrador (si existe)
+    const firmaSupervisor = informe.ordenDto?.firmaAdmin || "";
+    if (
+        typeof firmaSupervisor === "string" &&
+        firmaSupervisor.startsWith("data:image")
+    ) {
+        try {
+            doc.addImage(
+                firmaSupervisor,
+                "PNG",
+                firmaLineX + (firmaLineWidth - 120) / 2,
+                firmaLineY - firmaImgAlto - 2,
+                120,
+                firmaImgAlto
+            );
+        } catch (e) {
+            // Si la imagen no es válida, solo queda la línea.
+        }
+    }
 
     // Dibujar la línea para la firma
     doc.setLineWidth(1);
@@ -1270,11 +1350,11 @@ const textoDividido = doc.splitTextToSize(textoObservacion, observacionesWidth -
         firmaLineY
     ); // Línea horizontal
 
-    // Agregar el texto "Firma Supervisor" debajo de la línea
+    // Agregar el texto "SUPERVISOR" debajo de la línea
     doc.setFont(SECONDARY_FONT, "bold");
     doc.setTextColor(0, 38, 140);
     doc.setFontSize(9);
-    doc.text("Firma Supervisor", (pageWidth / 2) + 50, firmaLineY + 15, {
+    doc.text("SUPERVISOR", (pageWidth / 2) + 50, firmaLineY + 15, {
         align: "center",
     });
 

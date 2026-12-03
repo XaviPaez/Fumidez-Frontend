@@ -203,8 +203,8 @@
 
 <script>
 import { obtenerFacturaFachada, actualizarFacturaFachada, crearFacturaFachada } from "../Helpers/FacturaHelper";
-import { consultarOrdenFachada } from "../../OrdenTrabajo/Helpers/OrdenTrabajoHelper";
-import { consultarInformePorOrdenFachada } from "../../InformeIpm/helpers/informeHelper";
+import { consultarOrdenFachada } from "../../OrdenTrabajo/helpers/OrdenTrabajoHelper";
+import { consultarInformePorOrdenFachada } from "../../InformeIPM/helpers/informeHelper";
 
 export default {
   name: "FacturaFormulario",

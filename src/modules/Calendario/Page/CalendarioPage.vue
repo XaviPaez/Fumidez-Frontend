@@ -841,7 +841,7 @@ import {
 
   consultarAgendaFachada
 
-} from "../helper/AgendaHelper";
+} from "../Helper/AgendaHelper";
 
 export default {
   data() {
@@ -852,7 +852,7 @@ export default {
 
       // Jornada visible del calendario semanal.
       horaInicioCalendario: 7,
-      horaFinCalendario: 20,
+      horaFinCalendario: 24,
       minutosPorSlot: 30,
       pixelesPorHora: 80,
 
