@@ -480,6 +480,146 @@
 
     <!-- ===================================================== -->
 
+    <!-- TRABAJOS AGENDADOS (CALENDARIO) -->
+
+    <!-- ===================================================== -->
+
+    <section
+
+      v-if="agendamientosFuturos.length"
+
+      class="portal-section"
+
+    >
+
+      <div class="section-header">
+
+        <div>
+
+          <span class="section-eyebrow">
+
+            AGENDA
+
+          </span>
+
+          <h2>
+
+            Trabajos programados
+
+          </h2>
+
+          <p>
+
+            Visitas agendadas por Fumidez en el calendario, aunque la orden de trabajo aún no se haya generado.
+
+          </p>
+
+        </div>
+
+
+
+        <span class="results-count">
+
+          {{ agendamientosFuturos.length }}
+
+          {{ agendamientosFuturos.length === 1 ? "trabajo" : "trabajos" }}
+
+        </span>
+
+      </div>
+
+
+
+      <div class="agenda-list">
+
+        <article
+
+          v-for="trabajo in agendamientosFuturos"
+
+          :key="trabajo.id"
+
+          class="agenda-card"
+
+        >
+
+          <div class="agenda-fecha">
+
+            <span class="agenda-dia">
+
+              {{ diaAgenda(trabajo.fecha) }}
+
+            </span>
+
+            <span class="agenda-mes">
+
+              {{ mesAgenda(trabajo.fecha) }}
+
+            </span>
+
+          </div>
+
+
+
+          <div class="agenda-info">
+
+            <h3>
+
+              {{ trabajo.titulo }}
+
+            </h3>
+
+            <p v-if="trabajo.descripcion">
+
+              {{ trabajo.descripcion }}
+
+            </p>
+
+            <div class="agenda-detalles">
+
+              <span>
+
+                <i class="bi bi-calendar-event"></i>
+
+                {{ formatearFechaAgenda(trabajo.fecha) }}
+
+              </span>
+
+              <span>
+
+                <i class="bi bi-clock"></i>
+
+                {{ trabajo.horaInicio }} - {{ trabajo.horaFin }}
+
+              </span>
+
+            </div>
+
+          </div>
+
+
+
+          <span
+
+            class="agenda-estado"
+
+            :class="{ generada: !!trabajo.ordenTrabajoId }"
+
+          >
+
+            {{ trabajo.ordenTrabajoId ? "Orden generada" : "Agendado" }}
+
+          </span>
+
+        </article>
+
+      </div>
+
+    </section>
+
+
+
+    <!-- ===================================================== -->
+
     <!-- HISTORIAL -->
 
     <!-- ===================================================== -->
@@ -1972,6 +2112,7 @@ data() {
 cargandoFotos: false,
 fotoSeleccionada: null,
     ordenes: [],
+    agendamientos: [],
 
     cargando: false,
 
@@ -2090,6 +2231,34 @@ fotoSeleccionada: null,
           orden.estado === "EN_PROCESO"
 
       ).length;
+
+    },
+
+
+
+    // =====================================================
+    // AGENDAMIENTOS FUTUROS
+    // =====================================================
+
+    agendamientosFuturos() {
+
+      const hoy =
+
+        new Date();
+
+      hoy.setHours(0, 0, 0, 0);
+
+
+
+      return this.agendamientos
+
+        .filter(
+
+          trabajo =>
+
+            new Date(trabajo.fecha + "T00:00:00") >= hoy
+
+        );
 
     },
 
@@ -2315,6 +2484,8 @@ async mounted() {
 
   await this.cargarOrdenes();
 
+  await this.cargarAgenda();
+
 },
 
 
@@ -2470,6 +2641,92 @@ async toggleDetalle(orden) {
   ]);
 
 },
+
+diaAgenda(fecha) {
+
+  if (!fecha) return "";
+
+  return new Date(fecha + "T00:00:00").getDate();
+
+},
+
+
+
+mesAgenda(fecha) {
+
+  if (!fecha) return "";
+
+  return new Date(fecha + "T00:00:00")
+
+    .toLocaleDateString("es-EC", { month: "short" })
+
+    .toUpperCase();
+
+},
+
+
+
+formatearFechaAgenda(fecha) {
+
+  if (!fecha) return "";
+
+  return new Date(fecha + "T00:00:00")
+
+    .toLocaleDateString("es-EC", {
+
+      weekday: "long",
+
+      year: "numeric",
+
+      month: "long",
+
+      day: "numeric"
+
+    });
+
+},
+
+
+
+async cargarAgenda() {
+
+  try {
+
+    const response =
+
+      await api.get(
+
+        "/portal-cliente/agenda"
+
+      );
+
+
+
+    this.agendamientos =
+
+      Array.isArray(response.data)
+
+        ? response.data
+
+        : [];
+
+  } catch (error) {
+
+    console.error(
+
+      "Error cargando agendamientos:",
+
+      error
+
+    );
+
+    this.agendamientos = [];
+
+  }
+
+},
+
+
 
 async cargarInformeOrden(orden) {
 
@@ -6333,4 +6590,104 @@ formatearPrecio(precio) {
   }
 }
 }
+
+/* ========================================================= */
+/* AGENDA DE TRABAJOS PROGRAMADOS */
+/* ========================================================= */
+
+.agenda-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.agenda-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.agenda-card:hover {
+  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.08);
+  transform: translateY(-1px);
+}
+
+.agenda-fecha {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+}
+
+.agenda-dia {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1d4ed8;
+  line-height: 1;
+}
+
+.agenda-mes {
+  font-size: 11px;
+  font-weight: 600;
+  color: #3b82f6;
+  letter-spacing: 0.5px;
+}
+
+.agenda-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.agenda-info h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.agenda-info p {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.agenda-detalles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.agenda-detalles i {
+  color: #2563eb;
+  margin-right: 4px;
+}
+
+.agenda-estado {
+  flex-shrink: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.agenda-estado.generada {
+  background: #dcfce7;
+  color: #15803d;
+}
+
 </style>
