@@ -18,6 +18,10 @@ export const actualizarFormularioFachada = async (id, formulario) => {
     return await actualizarFormulario(id, formulario)
 }
 
+export const eliminarFormularioFachada = async (id) => {
+    return await eliminarFormulario(id)
+}
+
 const crearDesratizacion = async (bodyDesratizacion) => {
     return await api.post(API_URL, bodyDesratizacion).then(r => r.data);
 
@@ -35,6 +39,10 @@ const consultarDesratizacionPorIdInforme = async (id) => {
 
 const actualizarFormulario = async (id, formulario) => {
     return await api.put(`${API_URL}/${id}`, formulario).then(r => r.data);
+}
+
+const eliminarFormulario = async (id) => {
+    return await api.delete(`${API_URL}/${id}`).then(r => r.data);
 }
 
 

@@ -150,12 +150,17 @@
 
     <section class="form-card">
       <h2>Plantilla de puntos del local</h2>
-      <p v-if="ordenPlantilla">
-        Cliente: {{ ordenPlantilla.cliente.nombre }} ·
-        {{ ordenPlantilla.idSucursal != null ? 'Sucursal #' + ordenPlantilla.idSucursal : 'Local principal' }}.
-        {{ puntosPlantilla.length }} puntos predefinidos.
+      <div v-if="ordenPlantilla" class="plantilla-meta">
+        <i class="bi bi-building"></i>
+        <span>
+          <strong>{{ ordenPlantilla.cliente.nombre }}</strong> ·
+          {{ ordenPlantilla.idSucursal != null ? 'Sucursal #' + ordenPlantilla.idSucursal : 'Local principal' }}
+        </span>
+        <span class="plantilla-badge">{{ puntosPlantilla.length }} puntos predefinidos</span>
+      </div>
+      <p v-if="errorPlantilla" role="alert" class="plantilla-error">
+        <i class="bi bi-exclamation-triangle"></i> {{ errorPlantilla }}
       </p>
-      <p v-if="errorPlantilla" role="alert">{{ errorPlantilla }}</p>
       <button v-if="!puntosPlantilla.length && registros.length && ordenPlantilla"
         type="button" class="primary-button" :disabled="guardandoPlantilla"
         @click="guardarPlantillaLocal">
@@ -164,9 +169,9 @@
       <button v-if="errorPlantilla && !visitaPlantilla.length" type="button"
         class="secondary-button" @click="cargarPlantillaLocal">Reintentar carga de plantilla</button>
       <div v-if="visitaPlantilla.length" class="table-responsive">
-        <p>Completa las marcas de esta visita. No se copian resultados de inspecciones anteriores.</p>
+        <p class="plantilla-hint">Completa las marcas de esta visita. No se copian resultados de inspecciones anteriores.</p>
         <table class="table">
-          <thead><tr><th>Punto</th><th>Ubicación</th><th>Observaciones</th><th>Condición</th><th>CSP</th><th>Reemplazo pega-cebo</th></tr></thead>
+          <thead><tr><th>Punto</th><th>Ubicación</th><th>Observaciones</th><th>Condición</th><th>CSP</th><th>Reemplazo pega-cebo</th><th></th></tr></thead>
           <tbody>
             <tr v-for="punto in visitaPlantilla" :key="punto.numeroPunto">
               <td>{{ punto.numeroPunto }}</td>
@@ -182,6 +187,15 @@
               </select></td>
               <td><input v-model="punto.reemplazoPegaCebo" type="checkbox"
                 :disabled="guardandoPlantilla || !!punto.id" aria-label="Reemplazo pega-cebo" /></td>
+              <td>
+                <button v-if="punto.id" type="button" class="action-button delete"
+                  title="Eliminar punto de la plantilla"
+                  :disabled="eliminandoPuntoId === punto.id || guardandoPlantilla"
+                  @click="eliminarPuntoPlantilla(punto)">
+                  <span v-if="eliminandoPuntoId === punto.id" class="spinner-border spinner-border-sm"></span>
+                  <i v-else class="bi bi-trash"></i>
+                </button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -189,7 +203,7 @@
           {{ guardandoPlantilla ? 'Guardando...' : 'Guardar inspección de esta visita' }}
         </button>
       </div>
-      <p v-else-if="!puntosPlantilla.length">Registra los puntos abajo y luego guárdalos como plantilla para futuras visitas a este local.</p>
+      <p v-else-if="!puntosPlantilla.length" class="plantilla-hint">Registra los puntos abajo y luego guárdalos como plantilla para futuras visitas a este local.</p>
     </section>
 
     <section v-if="!visitaPlantilla.length" class="form-card">
@@ -905,10 +919,25 @@
               </button>
 
 
-              <!--
-                Por ahora NO mostramos eliminar porque tu helper
-                todavía no tiene endpoint DELETE real.
-              -->
+              <button
+                type="button"
+                class="action-button delete"
+                title="Eliminar punto"
+                :disabled="eliminandoId === item.id"
+                @click="eliminarRegistro(item)"
+              >
+
+                <span
+                  v-if="eliminandoId === item.id"
+                  class="spinner-border spinner-border-sm"
+                ></span>
+
+                <i
+                  v-else
+                  class="bi bi-trash"
+                ></i>
+
+              </button>
 
             </div>
 
@@ -925,23 +954,6 @@
     <!-- AVISO DE ELIMINACIÓN -->
     <!-- ===================================================== -->
 
-    <section class="delete-info">
-
-      <i class="bi bi-shield-exclamation"></i>
-
-      <div>
-        <strong>
-          Eliminación de registros
-        </strong>
-
-        <p>
-          La API actual permite crear y actualizar puntos de control,
-          pero todavía no expone una operación de eliminación.
-          Por seguridad no ocultamos registros solamente en pantalla.
-        </p>
-      </div>
-
-    </section>
 
 
     <!-- ===================================================== -->
@@ -1198,7 +1210,8 @@ import { api } from "@/config/api";
 import {
   actualizarFormularioFachada,
   consultarDesratizacionFachadaPorIdInforme,
-  crearDesratizacionFachada
+  crearDesratizacionFachada,
+  eliminarFormularioFachada
 } from "../helpers/desratizacionHelper";
 
 import {
@@ -1268,6 +1281,8 @@ export default {
       generandoPdf: false,
 
       duplicandoId: null,
+      eliminandoId: null,
+      eliminandoPuntoId: null,
 
 
       registroEditando: null,
@@ -1815,6 +1830,122 @@ export default {
       } finally {
 
         this.duplicandoId =
+          null;
+
+      }
+
+    },
+
+
+    async eliminarPuntoPlantilla(punto) {
+
+      const confirmado =
+        window.confirm(
+          `¿Eliminar el punto #${punto.numeroPunto} (${punto.ubicacion || "sin ubicación"}) de la plantilla del local?`
+        );
+
+      if (!confirmado) {
+        return;
+      }
+
+      this.eliminandoPuntoId =
+        punto.id;
+
+      this.errorPlantilla =
+        "";
+
+
+      try {
+
+        await api.delete(
+          `/puntos-control/${punto.id}`
+        );
+
+
+        await this.cargarPlantillaLocal();
+
+      } catch (error) {
+
+        console.error(
+          "Error eliminando punto de plantilla:",
+          error
+        );
+
+
+        this.errorPlantilla =
+          "No se pudo eliminar el punto de la plantilla.";
+
+      } finally {
+
+        this.eliminandoPuntoId =
+          null;
+
+      }
+
+    },
+
+
+    // =====================================================
+    // ELIMINAR
+    // =====================================================
+
+    async eliminarRegistro(item) {
+
+      const confirmado =
+        window.confirm(
+          `¿Eliminar el punto "${item.ubicacion || item.numeroPunto || item.id}"? Esta acción no se puede deshacer.`
+        );
+
+      if (!confirmado) {
+        return;
+      }
+
+      this.eliminandoId =
+        item.id;
+
+      this.mensajeError =
+        "";
+
+
+      try {
+
+        await eliminarFormularioFachada(
+          item.id
+        );
+
+
+        await this.consultarPorIdInforme();
+
+
+        this.mensajeConfirmacion =
+          "Punto eliminado correctamente.";
+
+
+        setTimeout(
+          () => {
+
+            this.mensajeConfirmacion =
+              "";
+
+          },
+          3000
+        );
+
+
+      } catch (error) {
+
+        console.error(
+          "Error eliminando punto:",
+          error
+        );
+
+
+        this.mensajeError =
+          "No se pudo eliminar el punto de control.";
+
+      } finally {
+
+        this.eliminandoId =
           null;
 
       }
@@ -3295,6 +3426,91 @@ button:disabled {
   border: 1px solid #ddd6fe;
 
   color: #7c3aed;
+}
+
+
+.action-button.delete {
+  border: 1px solid #fecaca;
+
+  color: #dc2626;
+}
+
+
+.action-button.delete:hover {
+  background: #fef2f2;
+}
+
+
+/* ========================================================= */
+/* PLANTILLA DE PUNTOS */
+/* ========================================================= */
+
+.plantilla-meta {
+  display: flex;
+
+  flex-wrap: wrap;
+
+  align-items: center;
+
+  gap: 10px;
+
+  padding: 10px 14px;
+
+  margin-bottom: 12px;
+
+  border: 1px solid #bfdbfe;
+
+  border-radius: 10px;
+
+  background: #eff6ff;
+
+  color: #1e3a8a;
+
+  font-size: 14px;
+}
+
+
+.plantilla-meta > i {
+  color: #2563eb;
+}
+
+
+.plantilla-badge {
+  padding: 2px 10px;
+
+  border-radius: 999px;
+
+  background: #2563eb;
+
+  color: #ffffff;
+
+  font-size: 12px;
+
+  font-weight: 600;
+}
+
+
+.plantilla-error {
+  padding: 10px 14px;
+
+  border: 1px solid #fecaca;
+
+  border-radius: 10px;
+
+  background: #fef2f2;
+
+  color: #b91c1c;
+
+  font-size: 14px;
+}
+
+
+.plantilla-hint {
+  color: #64748b;
+
+  font-size: 13px;
+
+  margin-bottom: 10px;
 }
 
 
