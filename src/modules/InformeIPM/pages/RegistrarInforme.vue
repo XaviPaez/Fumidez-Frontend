@@ -987,6 +987,42 @@
 
 
       <!-- =================================================== -->
+      <!-- FIRMAS DEL INFORME -->
+      <!-- =================================================== -->
+
+      <section v-if="informeId" id="firmas-informe" class="form-card">
+
+        <div class="section-header-firmas">
+          <h2>Firmas del informe</h2>
+          <p>El supervisor o técnico que realizó el trabajo firma aquí mismo, en este dispositivo.</p>
+        </div>
+
+        <p v-if="mensajeFirma" class="firma-mensaje-ok">{{ mensajeFirma }}</p>
+        <p v-if="mensajeFirmaError" class="firma-mensaje-error">{{ mensajeFirmaError }}</p>
+
+        <div class="firmas-grid">
+
+          <div class="firma-bloque">
+            <div v-if="firmaTecnico" class="signature-preview">
+              <span class="signature-preview-label">Firma guardada</span>
+              <img :src="firmaTecnico" alt="Firma del técnico" class="signature-preview-img" />
+            </div>
+            <FirmaOrden
+              ref="firmaTecnicoPad"
+              titulo="Firma del supervisor o técnico que realizó el informe"
+              @firma-guardada="recibirFirmaTecnico"
+            />
+            <span v-if="guardandoFirmaTecnico" class="firma-guardando">
+              <span class="spinner-border spinner-border-sm"></span> Guardando firma...
+            </span>
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- =================================================== -->
       <!-- BOTONES -->
       <!-- =================================================== -->
 
@@ -1287,10 +1323,17 @@ import {
   api
 } from "@/config/api";
 
+import FirmaOrden
+  from "../../OrdenTrabajo/pages/FirmaOrden.vue";
+
 
 export default {
 
   name: "InformeIpmFormulario",
+
+  components: {
+    FirmaOrden
+  },
 
 
   data() {
@@ -1300,6 +1343,18 @@ export default {
       informeId:
         this.$route.params.id
         || null,
+
+      firmaCliente: null,
+
+      firmaTecnico: null,
+
+      guardandoFirmaCliente: false,
+
+      guardandoFirmaTecnico: false,
+
+      mensajeFirma: "",
+
+      mensajeFirmaError: "",
 
       ver_informe: false,
 
@@ -1695,6 +1750,13 @@ export default {
         }
 
 
+        this.firmaCliente =
+          this.normalizarFirma(inf.firmaCliente);
+
+        this.firmaTecnico =
+          this.normalizarFirma(inf.firmaTecnico);
+
+
         this.ver_informe =
           true;
 
@@ -1709,6 +1771,126 @@ export default {
 
         this.mensajeError =
           "No se pudo cargar el informe solicitado.";
+
+      }
+
+    },
+
+
+    // =====================================================
+    // FIRMAS DEL INFORME
+    // =====================================================
+
+    normalizarFirma(firma) {
+
+      if (!firma) {
+
+        return null;
+
+      }
+
+      return firma.startsWith("data:image")
+
+        ? firma
+
+        : `data:image/png;base64,${firma}`;
+
+    },
+
+
+
+    async recibirFirmaTecnico(firmaBase64) {
+
+      await this.guardarFirmaInforme(firmaBase64, false);
+
+    },
+
+
+    async guardarFirmaInforme(firmaBase64, esCliente) {
+
+      if (!this.informeId) {
+
+        this.mensajeFirmaError =
+          "Guarde el informe antes de firmar.";
+
+        return;
+
+      }
+
+      if (esCliente) {
+
+        this.guardandoFirmaCliente = true;
+
+      } else {
+
+        this.guardandoFirmaTecnico = true;
+
+      }
+
+      this.mensajeFirma = "";
+
+      this.mensajeFirmaError = "";
+
+
+      try {
+
+        const endpoint = esCliente
+
+          ? `/informe/${this.informeId}/firma-cliente`
+
+          : `/informe/${this.informeId}/firma-tecnico`;
+
+
+        await api.put(endpoint, {
+
+          firma: firmaBase64
+
+        });
+
+
+        if (esCliente) {
+
+          this.firmaCliente = firmaBase64;
+
+        } else {
+
+          this.firmaTecnico = firmaBase64;
+
+        }
+
+        this.mensajeFirma = esCliente
+
+          ? "Firma del cliente guardada correctamente."
+
+          : "Firma del técnico guardada correctamente.";
+
+
+        setTimeout(() => {
+
+          this.mensajeFirma = "";
+
+        }, 3000);
+
+
+      } catch (error) {
+
+        console.error("Error guardando firma:", error);
+
+        this.mensajeFirmaError =
+
+          "No se pudo guardar la firma. Intente nuevamente.";
+
+      } finally {
+
+        if (esCliente) {
+
+          this.guardandoFirmaCliente = false;
+
+        } else {
+
+          this.guardandoFirmaTecnico = false;
+
+        }
 
       }
 
@@ -2185,18 +2367,30 @@ export default {
 
         if (this.ver_informe) {
 
-          /*
-           * IMPORTANTE:
-           *
-           * En tu código original NO había una llamada real
-           * para actualizar el informe.
-           *
-           * No inventamos actualizarInformeFachada hasta
-           * revisar informeHelper.
-           */
+          await api.put(
+            `/informe/${this.informeId}/completo`,
+            informeDto
+          );
 
-          this.mensajeError =
-            "La edición está cargada correctamente, pero todavía debemos conectar el endpoint real de actualización del informe.";
+
+          if (
+            this.fotosNuevas.length > 0
+          ) {
+
+            await this.guardarFotos();
+
+          }
+
+
+          this.mensajeConfirmacion =
+            "El informe IPM fue actualizado correctamente.";
+
+
+          setTimeout(() => {
+
+            this.redirigirListadoInforme();
+
+          }, 1200);
 
 
           return;
@@ -4780,4 +4974,80 @@ button:disabled {
   }
 
 }
+
+/* ========================================================= */
+/* FIRMAS DEL INFORME */
+/* ========================================================= */
+
+.section-header-firmas h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.section-header-firmas p {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.firmas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.firma-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.signature-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  background: #f0fdf4;
+}
+
+.signature-preview-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #15803d;
+}
+
+.signature-preview-img {
+  max-height: 80px;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 6px;
+}
+
+.firma-mensaje-ok {
+  padding: 8px 12px;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  background: #f0fdf4;
+  color: #15803d;
+  font-size: 13px;
+}
+
+.firma-mensaje-error {
+  padding: 8px 12px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.firma-guardando {
+  font-size: 12px;
+  color: #2563eb;
+}
+
 </style>

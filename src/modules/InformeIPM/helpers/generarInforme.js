@@ -1321,12 +1321,24 @@ const textoDividido = doc.splitTextToSize(textoObservacion, observacionesWidth -
     const firmaLineY =
         recomendacionesY + recomendacionesHeight + firmaImgAlto;
 
-    // Imagen de la firma del supervisor/administrador (si existe)
-    const firmaSupervisor = informe.ordenDto?.firmaAdmin || "";
-    if (
-        typeof firmaSupervisor === "string" &&
-        firmaSupervisor.startsWith("data:image")
-    ) {
+    // =====================================================
+    // FIRMA DEL SUPERVISOR / TÉCNICO
+    // =====================================================
+
+    // La firma del informe tiene prioridad; como respaldo
+    // se usa la firma del responsable guardada en la orden.
+    const normalizarFirmaPdf = (firma) => {
+        if (typeof firma !== "string" || !firma) return "";
+        return firma.startsWith("data:image")
+            ? firma
+            : `data:image/png;base64,${firma}`;
+    };
+
+    const firmaSupervisor =
+        normalizarFirmaPdf(informe.firmaTecnico) ||
+        normalizarFirmaPdf(informe.ordenDto?.firmaAdmin);
+
+    if (firmaSupervisor) {
         try {
             doc.addImage(
                 firmaSupervisor,
