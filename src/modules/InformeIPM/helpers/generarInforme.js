@@ -549,31 +549,44 @@ let formularioY = cuadroY + 90 + 100 + 12;    let cabeceraFormulario = [
         });
     }
 // Construir la tabla DESPUÉS de calcular los datos.
-// Se lista cada punto de control individualmente; si hay menos
-// de 8, se rellena con filas vacías. Al final se agregan las
-// filas TOTAL y GRAN TOTAL.
+// Regla acordada: si hay MAX_PUNTOS_PAGINA o menos puntos, se
+// listan individualmente en la página principal; si hay más,
+// se muestra una sola fila agregada "Ver Formulario IPM" con
+// los totales, y el detalle queda en las páginas del formulario.
+// Así la página principal tiene siempre la misma altura y nunca
+// se desborda a la página siguiente.
 const puntosFormulario = Array.isArray(formulariosIPM) ? formulariosIPM : [];
-const filasFormulario = puntosFormulario.map((formulario) => {
-    const consumo = String(formulario.consumo || "").trim().toUpperCase();
-    return [
-        formulario.ubicacion || "",
-        consumo === "SI" ? "X" : "",
-        consumo === "NO" ? "X" : "",
-        1,
-        formulario.reemplazoPegaCebo === true ? "X" : "",
-        formulario.reemplazoPegaCebo === false ? "X" : ""
-    ];
-});
+const MAX_PUNTOS_PAGINA = 7;
 
-if (!puntosFormulario.length) {
-    filasFormulario.push([
+let filasFormulario;
+if (puntosFormulario.length > 0 && puntosFormulario.length <= MAX_PUNTOS_PAGINA) {
+    filasFormulario = puntosFormulario.map((formulario) => {
+        const consumo = String(formulario.consumo || "").trim().toUpperCase();
+        return [
+            formulario.ubicacion || "",
+            consumo === "SI" ? "X" : "",
+            consumo === "NO" ? "X" : "",
+            1,
+            formulario.reemplazoPegaCebo === true ? "X" : "",
+            formulario.reemplazoPegaCebo === false ? "X" : ""
+        ];
+    });
+} else {
+    // Fila agregada: totales sumando cordón y no cordón,
+    // consistente con la fila GRAN TOTAL.
+    const totalSi = datosFormulario.conSi + datosFormularioCordon.conSi;
+    const totalNo = datosFormulario.conNo + datosFormularioCordon.conNo;
+    const totalCeb = datosFormulario.totalCeb + datosFormularioCordon.totalCeb;
+    const marcoPega = puntosFormulario.some((f) => f.reemplazoPegaCebo === true);
+    const marcoCb = puntosFormulario.some((f) => f.reemplazoPegaCebo === false);
+    filasFormulario = [[
         datosFormulario.ubicacion,
-        datosFormulario.conSi || "",
-        datosFormulario.conNo || "",
-        datosFormulario.totalCeb || "",
-        datosFormulario.rodentP,
-        datosFormulario.rodentC
-    ]);
+        totalSi || "",
+        totalNo || "",
+        totalCeb || "",
+        marcoPega ? "X" : "",
+        marcoCb ? "X" : ""
+    ]];
 }
 
 // Mantener mínimo 7 filas de puntos.
